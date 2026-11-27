@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hazard 7007 · Camry 55 · Пневмоподвеска</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(ellipse at 50% 0%, #141a24 0%, #0a0c10 60%);
+    color: #d0d6e0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: 1px; color: #e8edf5; margin-bottom: 4px; }
+  .subtitle { font-size: 11px; color: #5a6578; margin-bottom: 28px; letter-spacing: 3px; text-transform: uppercase; }
+  /* ============ ПУЛЬТ HAZARD 7007 ============ */
+  .siren-panel {
+    background: linear-gradient(180deg, #1a1e24 0%, #0e1116 100%);
+    border: 1px solid #2a3038; border-radius: 12px; padding: 0; width: 100%;
+    max-width: 680px; margin-bottom: 24px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .siren-brand {
+    background: linear-gradient(180deg, #222830 0%, #181c22 100%); padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #2a3038;
+  }
+  .siren-brand .logo { font-size: 15px; font-weight: 800; letter-spacing: 3px; color: #e8edf5; text-transform: uppercase; }
+  .siren-brand .model { font-size: 10px; color: #5a6578; letter-spacing: 2px; font-weight: 600; }
+  .siren-brand .model span { color: #7ab8ff; }
+  .siren-body { padding: 20px; }
+  /* LED индикатор */
+  .status-bar {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 8px 12px;
+    background: #0c0f13; border-radius: 8px; border: 1px solid #1e242c;
+  }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: #2a3038; transition: all 0.2s ease; }
+  .led.on { background: #4a9eff; box-shadow: 0 0 10px #4a9eff, 0 0 20px rgba(74,158,255,0.4); }
+  .status-text { font-size: 10px; color: #5a6578; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 600; }
+  .status-text span { color: #7ab8ff; }
+  .mode-switch {
+    display: flex; gap: 0; margin-bottom: 16px; background: #0c0f13;
+    border-radius: 8px; padding: 3px; border: 1px solid #1e242c;
+  }
+  .mode-switch button {
+    flex: 1; background: transparent; border: none; border-radius: 6px; padding: 8px 12px;
+    color: #5a6578; font-family: inherit; font-size: 10px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: all 0.15s ease;
+  }
+  .mode-switch button.active { background: #1e3a5f; color: #7ab8ff; }
+  /* Кнопки тонов — как на реальном пульте */
+  .tone-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .tone-btn {
+    background: linear-gradient(180deg, #1e242c 0%, #14181e 100%); border: 1px solid #2a3038;
+    border-radius: 8px; padding: 14px 4px 12px; cursor: pointer; transition: all 0.1s ease;
+    text-align: center; font-family: inherit; touch-action: none; user-select: none;
+    -webkit-user-select: none; position: relative; overflow: hidden;
+  }
+  .tone-btn::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+    background: transparent; transition: background 0.1s ease;
+  }
+  .tone-btn:hover { background: linear-gradient(180deg, #242c36 0%, #181e26 100%); border-color: #3a4550; }
+  .tone-btn.active { background: linear-gradient(180deg, #1e3a5f 0%, #152a45 100%); border-color: #4a9eff; }
+  .tone-btn.active::before { background: #4a9eff; box-shadow: 0 0 8px #4a9eff; }
+  .tone-name { font-size: 11px; font-weight: 800; color: #b0bcc8; letter-spacing: 0.5px; }
+  .tone-btn.active .tone-name { color: #7ab8ff; }
+  .tone-freq { font-size: 8px; color: #4a5460; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .tone-btn.active .tone-freq { color: #5a8ab8; }
+  .stop-btn {
+    margin-top: 12px; width: 100%; background: linear-gradient(180deg, #2a1418 0%, #1a0c10 100%);
+    border: 1px solid #4a1e28; border-radius: 8px; padding: 11px; cursor: pointer;
+    font-family: inherit; font-size: 11px; font-weight: 700; color: #ff6b7a;
+    letter-spacing: 2px; text-transform: uppercase; transition: all 0.15s ease;
+  }
+  .stop-btn:hover { background: #3a1820; border-color: #6a2e3c; }
+  .stop-btn:active { transform: scale(0.98); }
+  /* ============ ПНЕВМА ============ */
+  .air-panel {
+    background: linear-gradient(180deg, #161b23 0%, #0e1218 100%); border: 1px solid #232c3a;
+    border-radius: 16px; padding: 24px; width: 100%; max-width: 680px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .panel-title {
+    font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;
+    color: #6b7a94; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title::before { content: ''; width: 3px; height: 14px; background: #3a7bd5; border-radius: 2px; }
+  .car-visual {
+    position: relative; height: 220px; margin: 0 0 20px; display: flex;
+    align-items: flex-end; justify-content: center; overflow: hidden;
+  }
+  .car-body {
+    position: relative; width: 400px; height: 130px;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(0); z-index: 3;
+  }
+  .car-shell { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; }
+  .car-lower {
+    position: absolute; bottom: 0; left: 2%; width: 96%; height: 56%;
+    background: linear-gradient(180deg, #1c1c1c 0%, #101010 55%, #060606 100%);
+    border-radius: 10px 10px 8px 8px; border: 1px solid #262626;
+    box-shadow: inset 0 -8px 16px rgba(0,0,0,0.8), inset 0 2px 0 rgba(255,255,255,0.05);
+  }
+  .car-hood {
+    position: absolute; top: 22%; left: 0; width: 34%; height: 18%;
+    background: linear-gradient(180deg, #242424 0%, #141414 100%); border-radius: 14px 4px 0 0;
+    transform: skewX(6deg); transform-origin: bottom right; border-top: 1px solid #333;
+  }
+  .car-roof {
+    position: absolute; top: 4%; left: 30%; width: 44%; height: 30%;
+    background: linear-gradient(180deg, #202020 0%, #121212 100%);
+    border-radius: 26px 22px 4px 4px / 20px 18px 4px 4px; border-top: 1px solid #3a3a3a;
+  }
+  .car-rear-glass {
+    position: absolute; top: 16%; left: 68%; width: 22%; height: 30%;
+    background: linear-gradient(160deg, #0a1420 0%, #05080e 100%);
+    border-radius: 4px 18px 4px 4px; transform: skewX(-18deg);
+    transform-origin: bottom left; border: 1px solid #182430;
+  }
+  .car-front-glass {
+    position: absolute; top: 18%; left: 30%; width: 20%; height: 26%;
+    background: linear-gradient(200deg, #0a1420 0%, #05080e 100%);
+    border-radius: 10px 4px 4px 4px; transform: skewX(24deg);
+    transform-origin: bottom right; border: 1px solid #182430;
+  }
+  .car-side-glass {
+    position: absolute; top: 12%; left: 40%; width: 30%; height: 24%;
+    background: linear-gradient(180deg, #0a1420 0%, #06090f 100%); border-radius: 4px;
+    border: 1px solid #182430; box-shadow: inset 0 0 14px rgba(40,80,120,0.12);
+  }
+  .car-glass-trim {
+    position: absolute; top: 36%; left: 32%; width: 56%; height: 2px;
+    background: linear-gradient(90deg, transparent, #8a8a8a 10%, #c8c8c8 50%, #8a8a8a 90%, transparent);
+    border-radius: 1px; z-index: 4;
+  }
+  .car-trunk {
+    position: absolute; top: 26%; right: 0; width: 20%; height: 16%;
+    background: linear-gradient(180deg, #222 0%, #131313 100%); border-radius: 4px 12px 0 0;
+    transform: skewX(-5deg); transform-origin: bottom left;
+  }
+  .car-headlight {
+    position: absolute; top: 40%; left: 1%; width: 44px; height: 9px;
+    background: linear-gradient(90deg, #e8f0ff, #8ac0ff); border-radius: 6px 2px 2px 6px;
+    box-shadow: 0 0 12px rgba(138,192,255,0.55); z-index: 5;
+  }
+  .car-taillight {
+    position: absolute; top: 42%; right: 1%; width: 38px; height: 8px;
+    background: linear-gradient(90deg, #ff5060, #c81224); border-radius: 2px 6px 6px 2px;
+    box-shadow: 0 0 12px rgba(255,80,96,0.5); z-index: 5;
+  }
+  .car-grille {
+    position: absolute; top: 46%; left: 0; width: 26px; height: 14px;
+    background: repeating-linear-gradient(180deg, #2a2a2a 0 2px, #050505 2px 4px);
+    border-radius: 4px; border: 1px solid #333; z-index: 5;
+  }
+  .car-beltline {
+    position: absolute; top: 50%; left: 3%; width: 94%; height: 2px;
+    background: linear-gradient(90deg, transparent, #6a6a6a 8%, #a8a8a8 50%, #6a6a6a 92%, transparent);
+    opacity: 0.7;
+  }
+  .car-sill {
+    position: absolute; bottom: 14%; left: 6%; width: 88%; height: 3px;
+    background: linear-gradient(90deg, transparent, #1e1e1e 10%, #2a2a2a 50%, #1e1e1e 90%, transparent);
+    border-radius: 2px;
+  }
+  .wheels-layer { position: absolute; bottom: 0; left: 0; width: 100%; height: 50px; z-index: 2; pointer-events: none; }
+  .wheel {
+    position: absolute; width: 52px; height: 52px;
+    background: radial-gradient(circle at 50% 50%, #1a1a1a 28%, #0a0a0a 62%, #000 100%);
+    border: 3px solid #2a2a2a; border-radius: 50%; bottom: 2px;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.75), inset 0 0 10px rgba(0,0,0,0.95);
+  }
+  .wheel::before {
+    content: ''; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px;
+    transform: translate(-50%, -50%); background: radial-gradient(circle, #3e3e3e 0%, #1a1a1a 62%, #0a0a0a 100%);
+    border-radius: 50%; border: 1px solid #4a4a4a;
+  }
+  .wheel::after {
+    content: ''; position: absolute; top: 50%; left: 50%; width: 7px; height: 7px;
+    transform: translate(-50%, -50%); background: #5a5a5a; border-radius: 50%;
+  }
+  .wheel.left { left: 58px; }
+  .wheel.right { right: 58px; }
+  .wheel-arch {
+    position: absolute; bottom: 30px; width: 70px; height: 38px;
+    border: 2px solid #1e1e1e; border-bottom: none; border-radius: 36px 36px 0 0; z-index: 4;
+  }
+  .wheel-arch.left { left: 48px; }
+  .wheel-arch.right { right: 48px; }
+  .ground-line {
+    position: absolute; bottom: 2px; left: 8%; width: 84%; height: 2px;
+    background: repeating-linear-gradient(90deg, #1e2632 0 10px, transparent 10px 20px); z-index: 1;
+  }
+  .control-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .control-row label {
+    font-size: 12px; color: #8a96aa; width: 60px; text-transform: uppercase;
+    letter-spacing: 1px; font-weight: 600;
+  }
+  .control-row input[type="range"] {
+    flex: 1; -webkit-appearance: none; height: 6px; background: #1a2029; border-radius: 3px; outline: none;
+  }
+  .control-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; background: #3a7bd5;
+    border-radius: 50%; cursor: pointer; border: 2px solid #7ab8ff;
+    box-shadow: 0 0 10px rgba(74, 158, 255, 0.4);
+  }
+  .control-row input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px; background: #3a7bd5; border-radius: 50%;
+    cursor: pointer; border: 2px solid #7ab8ff;
+  }
+  .control-row .val {
+    font-size: 13px; font-variant-numeric: tabular-nums; color: #7ab8ff;
+    width: 44px; text-align: right; font-weight: 600;
+  }
+  .air-preset-btns { display: flex; gap: 10px; margin-top: 6px; }
+  .air-preset-btns button {
+    flex: 1; background: #1a2029; border: 1px solid #252e3c; border-radius: 8px;
+    padding: 10px; color: #d0d6e0; font-family: inherit; font-size: 12px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s ease; letter-spacing: 0.5px;
+  }
+  .air-preset-btns button:hover { background: #202836; border-color: #3a7bd5; color: #7ab8ff; }
+  .pressure-readout { text-align: center; margin-top: 16px; font-size: 12px; color: #5a6578; letter-spacing: 1px; }
+  .pressure-readout span { color: #7ab8ff; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ===== CAMRY XV55 PRO INTERFACE ===== */
+body { background: radial-gradient(ellipse at 50% -10%, #1b2b3d 0%, #090d13 52%, #06080c 100%); }
+.pro-air { max-width: 760px; padding: 22px; border-color: #29394b; background: linear-gradient(145deg,#172231,#0b111a 72%); }
+.air-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.eyebrow { color:#6d91b7; font-size:9px; letter-spacing:2.5px; font-weight:800; margin-bottom:7px; }
+.pro-air .panel-title { color:#f0f5fb; font-size:19px; letter-spacing:1.6px; margin-bottom:4px; }
+.pro-air .panel-title span { color:#67b8ff; }
+.pro-air .panel-title:before { display:none; }
+.air-subtitle { color:#74869b; font-size:10px; letter-spacing:.5px; }
+.system-state { display:flex; align-items:center; gap:7px; padding:8px 10px; border:1px solid #29394a; border-radius:20px; color:#8da4bc; font-size:8px; letter-spacing:1px; white-space:nowrap; }
+.system-state i,.compressor i { width:7px;height:7px;border-radius:50%;background:#48d6a0;box-shadow:0 0 10px #48d6a0;display:inline-block; }
+.car-stage { height:260px; position:relative; overflow:hidden; border:1px solid #253548; border-radius:14px; background:linear-gradient(180deg,#101c2a 0%,#111b27 55%,#0b1119 100%); margin:16px 0 12px; }
+.stage-grid { position:absolute; inset:0; opacity:.34; background-image:linear-gradient(rgba(99,145,190,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(99,145,190,.15) 1px,transparent 1px); background-size:28px 28px; mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent); }
+.car-glow { position:absolute; width:70%; height:60px; left:15%; bottom:13px; background:#4e9fe8; opacity:.13; filter:blur(35px); border-radius:50%; }
+.camry-car { position:absolute; z-index:2; width:min(100%,690px); left:50%; bottom:24px; transform:translateX(-50%); transform-origin:50% 80%; transition:transform .42s cubic-bezier(.2,.8,.2,1); }
+.camry-svg { display:block;width:100%;height:auto;overflow:visible; }
+.wheel-svg { transform-box:view-box; transform-origin:center; }
+.ground-glow { position:absolute; height:2px; left:7%;right:7%;bottom:27px;background:linear-gradient(90deg,transparent,#5d91c0,transparent);box-shadow:0 0 16px #4686c0; }
+.stage-label { position:absolute;top:13px;z-index:3;color:#66819d;font-size:8px;letter-spacing:1.6px; }
+.label-front {left:14px}.label-rear {right:14px}
+.camry-svg { display:block;width:100%;height:auto;overflow:visible; }
+.wheel-svg { transform-box:view-box; transform-origin:center; }
+.ride-readout { position:absolute;z-index:4;right:13px;bottom:40px;text-align:right;color:#75c0ff;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 0 14px #2b79ba; }
+.ride-readout small { display:block;font-size:7px;color:#7790aa;letter-spacing:1.2px;font-weight:700; }
+.live-stats { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 20px; }
+.stat {background:#0b131d;border:1px solid #233448;border-radius:10px;padding:11px 12px;min-width:0}
+.stat span {display:block;color:#6f849b;font-size:8px;letter-spacing:1.3px;margin-bottom:6px}
+.stat strong {color:#e6f2ff;font-size:18px;font-variant-numeric:tabular-nums}
+.stat strong small {font-size:9px;color:#6c8aaa}
+.adjust-title {display:flex;justify-content:space-between;align-items:center;color:#b4c6d9;font-size:10px;font-weight:800;letter-spacing:1.4px;margin:15px 0 13px}
+.adjust-title small {font-size:8px;color:#5f7892;letter-spacing:.7px}
+.pro-air .control-row {gap:12px;margin-bottom:15px}
+.pro-air .control-row label {width:52px;color:#9eb2c7;font-size:9px;letter-spacing:1.2px}
+.pro-air .control-row input[type=range] {height:5px;background:linear-gradient(90deg,#2366a1,#26384b);touch-action:pan-y}
+.pro-air .control-row input[type=range]::-webkit-slider-thumb {width:20px;height:20px;background:#d7efff;border:4px solid #398bd0;box-shadow:0 0 0 4px #398bd02b,0 0 15px #48aaff}
+.pro-air .control-row input[type=range]::-moz-range-thumb {width:20px;height:20px;background:#d7efff;border:4px solid #398bd0;box-shadow:0 0 0 4px #398bd02b,0 0 15px #48aaff}
+.pro-air .control-row .val {color:#80c8ff;font-size:12px}
+.preset-grid {display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:18px}
+.preset-grid button {background:linear-gradient(180deg,#1b2b3d,#111b28);border:1px solid #2a4057;border-radius:10px;padding:10px 4px;color:#91a9c1;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;cursor:pointer;transition:.18s}
+.preset-grid button b {font-size:17px;color:#9bcfff}
+.preset-grid button span {font-size:8px;font-weight:900;letter-spacing:1px}
+.preset-grid button small {font-size:7px;color:#617b95;letter-spacing:.8px}
+.preset-grid button.selected,.preset-grid button:active {border-color:#5bb6ff;background:linear-gradient(180deg,#21496b,#142b40);box-shadow:0 0 18px #3a91d52b}
+.air-footer {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.level-btn {border:1px solid #34516c;background:#142437;color:#9bcfff;border-radius:8px;padding:10px 13px;font-size:9px;font-weight:800;letter-spacing:.8px}
+.compressor {display:flex;align-items:center;gap:7px;color:#6f849b;font-size:8px;letter-spacing:.7px}
+.compressor i {background:#526274;box-shadow:none}
+.compressor.running i {background:#f3bd56;box-shadow:0 0 10px #f3bd56}
+.disclaimer {text-align:center;color:#465b70;font-size:7px;letter-spacing:1.2px;margin-top:15px}
+
+
+ .air-step-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 14px}
+ .air-step-controls button{border:1px solid #34516c;background:linear-gradient(180deg,#1d3d59,#102337);color:#c5e5ff;border-radius:10px;padding:14px 10px;font-family:inherit;font-size:11px;font-weight:900;letter-spacing:1.4px;cursor:pointer;touch-action:manipulation;transition:filter .15s,transform .15s}
+ .air-step-controls button:active{filter:brightness(1.35);transform:scale(.98)}
+ .air-step-controls button:last-child{border-color:#68414a;background:linear-gradient(180deg,#482630,#28151d);color:#ffc0c8}
+/* Separate control screens */
+.main-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;max-width:760px;margin:-12px 0 18px;padding:5px;background:#0a111a;border:1px solid #26384b;border-radius:12px}
+.main-tab{border:1px solid transparent;border-radius:9px;padding:13px 8px;background:transparent;color:#71869b;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:1.6px;cursor:pointer}
+.main-tab.active{color:#d9efff;background:linear-gradient(180deg,#244b6c,#142b40);border-color:#477eaa;box-shadow:0 4px 16px #0006}
+.app-panel[hidden]{display:none!important}
+.camry-car{height:100%;bottom:0}
+.car-stage{height:300px;background:radial-gradient(ellipse at 50% 72%,#293746 0%,#101b28 55%,#0b1119 100%)}
+.car-stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0b1119aa,transparent 24%,transparent 76%,#0b1119aa)}
+.axle-status{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.axle-chip{background:#0b131d;border:1px solid #233448;border-radius:9px;padding:9px 11px;color:#7f9ab4;font-size:8px;letter-spacing:1px}
+.axle-chip b{float:right;color:#c5e5ff;font-size:12px}
+.pro-air .control-row input[type=range]{cursor:pointer}
+.pro-air .control-row input[type=range]::-webkit-slider-thumb{touch-action:pan-y}
+.siren-panel{margin-bottom:24px}
+@media(max-width:520px){
+ .main-tabs{margin-top:-10px}
+ .car-stage{height:265px}
+ }
+\n@media(max-width:520px) {
+ body {padding:17px 10px 30px}
+ .pro-air {padding:14px}
+ .air-head {align-items:center}
+ .pro-air .panel-title {font-size:16px}
+ .system-state {font-size:7px;padding:7px}
+ .car-stage {height:220px}
+ .camry-car {width:112%;left:44%;bottom:29px}
+ .ride-readout {font-size:19px;bottom:38px}
+ .preset-grid {gap:4px}
+ .preset-grid button {padding:9px 2px}
+ .preset-grid button span {font-size:7px}
+ .air-footer {align-items:flex-start;flex-direction:column}
+ .tone-grid {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce) { .camry-car,.preset-grid button {transition:none} }
+
+</style>
+</head>
+<body>
+
+<h1>Hazard 7007 · Camry 55</h1>
+<div class="subtitle">Пневмоподвеска</div>\n<div class="main-tabs" role="tablist" aria-label="Разделы панели">
+  <button class="main-tab active" id="tabAir" onclick="showPanel('air')">ПНЕВМА</button>
+  <button class="main-tab" id="tabSiren" onclick="showPanel('siren')">СПЕЦСИГНАЛ</button>
+</div>
+
+<div class="siren-panel app-panel" id="sirenPanel" hidden>
+  <div class="siren-brand">
+    <div class="logo">Premier Hazard</div>
+    <div class="model">Model <span>7007</span></div>
+  </div>
+
+  <div class="siren-body">
+    <div class="status-bar">
+      <div class="led" id="statusLed"></div>
+      <div class="status-text">Siren: <span id="statusTone">OFF</span></div>
+    </div>
+
+    <div class="mode-switch">
+      <button id="modeHold" class="active" onclick="setMode('hold')">Удержание</button>
+      <button id="modeLatch" onclick="setMode('latch')">Фиксация</button>
+    </div>
+
+    <div class="tone-grid">
+      <button class="tone-btn" data-tone="wail">
+        <div class="tone-name">WAIL</div>
+        <div class="tone-freq">500–1800</div>
+      </button>
+      <button class="tone-btn" data-tone="yelp">
+        <div class="tone-name">YELP</div>
+        <div class="tone-freq">500–1800</div>
+      </button>
+      <button class="tone-btn" data-tone="hilo">
+        <div class="tone-name">HI-LO</div>
+        <div class="tone-freq">670–1100</div>
+      </button>
+      <button class="tone-btn" data-tone="pulsar">
+        <div class="tone-name">PULSAR</div>
+        <div class="tone-freq">500–1800</div>
+      </button>
+      <button class="tone-btn" data-tone="horn">
+        <div class="tone-name">HORN</div>
+        <div class="tone-freq">Air</div>
+      </button>
+    </div>
+    <button class="stop-btn" onclick="stopAll()">⏹ RESET</button>
+  </div>
+</div>
+
+<div class="air-panel pro-air app-panel" id="airPanel">
+  <div class="air-head">
+    <div>
+      <div class="eyebrow">AIR SUSPENSION CONTROL</div>
+      <div class="panel-title">TOYOTA CAMRY <span>XV55</span></div>
+      <div class="air-subtitle">ИМИТАЦИЯ УПРАВЛЕНИЯ · РЕГУЛИРОВКА ПО ОСЯМ</div>
+    </div>
+    <div class="system-state"><i id="airLed"></i><span id="airState">SYSTEM READY</span></div>
+  </div>
+
+  <div class="car-stage">
+    <div class="stage-grid"></div>
+    <div class="stage-label label-front">FRONT AXLE</div>
+    <div class="stage-label label-rear">REAR AXLE</div>
+    <div class="car-glow"></div>
+    <div class="camry-car" id="carBody">
+      <svg viewBox="0 0 760 270" role="img" aria-label="Силуэт Toyota Camry XV55 сбоку" class="camry-svg">
+        <defs>
+          <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f0f3f6"/><stop offset=".22" stop-color="#aeb8c4"/>
+            <stop offset=".48" stop-color="#596574"/><stop offset=".72" stop-color="#252d38"/>
+            <stop offset="1" stop-color="#111820"/>
+          </linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#6c879f"/><stop offset=".4" stop-color="#172635"/><stop offset="1" stop-color="#080f18"/>
+          </linearGradient>
+          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="#f7fbff"/><stop offset=".5" stop-color="#788897"/><stop offset="1" stop-color="#dce5ed"/>
+          </linearGradient>
+          <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+        </defs>
+        <ellipse cx="380" cy="228" rx="300" ry="15" fill="#000" opacity=".8" filter="url(#shadow)"/>
+        <path d="M66 183 L79 153 Q91 143 129 137 L196 126 L253 73 Q271 57 306 54 L474 54 Q506 55 529 77 L587 130 L676 145 Q704 151 713 173 L710 198 L680 207 L83 207 L55 197Z" fill="url(#paint)" stroke="#d4dde6" stroke-opacity=".48" stroke-width="2"/>
+        <path d="M211 125 L263 77 Q278 64 306 63 L369 63 L369 125Z" fill="url(#glass)" stroke="#a9bac8" stroke-opacity=".65" stroke-width="2"/>
+        <path d="M382 63 L472 63 Q494 64 512 83 L555 126 L382 126Z" fill="url(#glass)" stroke="#a9bac8" stroke-opacity=".65" stroke-width="2"/>
+        <path d="M374 64 L374 128" stroke="#d9e2e9" stroke-opacity=".65" stroke-width="3"/>
+        <path d="M84 160 Q170 145 252 137 L552 137 Q638 141 699 162" fill="none" stroke="#eef4fa" stroke-opacity=".38" stroke-width="2"/>
+        <path d="M90 183 Q240 174 380 178 Q550 181 700 177" fill="none" stroke="#080d13" stroke-width="5" opacity=".8"/>
+        <path d="M112 151 L164 145 L177 155 L166 169 L103 172Z" fill="#dcecff" stroke="#fff" stroke-opacity=".7"/>
+        <path d="M661 151 L699 160 L705 174 L668 174 L650 164Z" fill="#ed3449" stroke="#ff9aa4" stroke-opacity=".6"/>
+        <path d="M68 183 L96 178 L106 187 L95 198 L62 196Z" fill="#cbd8e5" opacity=".85"/>
+        <path d="M600 145 L677 151" stroke="url(#chrome)" stroke-width="3"/>
+        <path d="M117 195 L649 195" stroke="#05080c" stroke-width="8"/>
+        <path d="M192 139 L186 190 M560 139 L566 190" stroke="#101720" stroke-width="2" opacity=".65"/>
+        <path d="M208 141 L347 141 M397 141 L551 141" stroke="#dce6ef" stroke-opacity=".22" stroke-width="2"/>
+        <path d="M340 154 L372 154" stroke="#dce6ef" stroke-opacity=".4" stroke-width="2"/>
+        <path d="M375 154 L389 154" stroke="#dce6ef" stroke-opacity=".4" stroke-width="2"/>
+        <path d="M82 187 L678 187" stroke="#a8b8c8" stroke-opacity=".25" stroke-width="1"/>
+        <g class="wheel-svg wheel-front" transform="translate(206 190)">
+          <circle r="42" fill="#070a0e" stroke="#46515e" stroke-width="5"/>
+          <circle r="32" fill="#151d27" stroke="#8995a2" stroke-width="2"/>
+          <circle r="25" fill="#252f3b" stroke="#c0cad3" stroke-width="1.5"/>
+          <g stroke="#aebbc8" stroke-width="5" stroke-linecap="round">
+            <path d="M0 -23 V-7 M0 7 V23 M-23 0 H-7 M7 0 H23 M-16 -16 L-6 -6 M6 6 L16 16 M16 -16 L6 -6 M-6 6 L-16 16"/>
+          </g>
+          <circle r="7" fill="#dce4ec"/><circle r="3" fill="#596675"/>
+        </g>
+        <g class="wheel-svg wheel-rear" transform="translate(578 190)">
+          <circle r="42" fill="#070a0e" stroke="#46515e" stroke-width="5"/>
+          <circle r="32" fill="#151d27" stroke="#8995a2" stroke-width="2"/>
+          <circle r="25" fill="#252f3b" stroke="#c0cad3" stroke-width="1.5"/>
+          <g stroke="#aebbc8" stroke-width="5" stroke-linecap="round">
+            <path d="M0 -23 V-7 M0 7 V23 M-23 0 H-7 M7 0 H23 M-16 -16 L-6 -6 M6 6 L16 16 M16 -16 L6 -6 M-6 6 L-16 16"/>
+          </g>
+          <circle r="7" fill="#dce4ec"/><circle r="3" fill="#596675"/>
+        </g>
+        <path d="M104 207 Q206 218 380 216 Q558 218 660 207" fill="none" stroke="#8fa0b1" stroke-opacity=".55" stroke-width="2"/>
+        <path d="M130 131 L178 125 M583 130 L632 138" stroke="#dbe5ed" stroke-opacity=".45" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="ground-glow"></div>
+    <div class="ride-readout"><span id="clearanceVal">150</span><small>MM · ДОРОЖНЫЙ ПРОСВЕТ</small></div>
+  </div>
+
+  <div class="live-stats">
+    <div class="stat"><span>ДАВЛЕНИЕ</span><strong><b id="pressureVal">3.5</b> <small>BAR</small></strong></div>
+    <div class="stat"><span>ПОЛОЖЕНИЕ</span><strong id="heightMode">STOCK</strong></div>
+    <div class="stat"><span>ПЕРЕКОС</span><strong><b id="tiltVal">0</b> <small>%</small></strong></div>
+  </div>
+
+  <div class="axle-status">
+    <div class="axle-chip">ПЕРЕДНЯЯ ОСЬ <b id="frontHeightRead">50%</b></div>
+    <div class="axle-chip">ЗАДНЯЯ ОСЬ <b id="rearHeightRead">50%</b></div>
+  </div>
+
+  <div class="adjust-title"><span>РУЧНАЯ НАСТРОЙКА</span><small>0 — MIN · 100 — MAX</small></div>
+  <div class="control-row">
+    <label for="frontRange">ПЕРЕД</label>
+    <input type="range" id="frontRange" min="0" max="100" value="50" oninput="updateSuspension()">
+    <span class="val" id="frontVal">50</span>
+  </div>
+  <div class="control-row">
+    <label for="rearRange">ЗАД</label>
+    <input type="range" id="rearRange" min="0" max="100" value="50" oninput="updateSuspension()">
+    <span class="val" id="rearVal">50</span>
+  </div>
+
+  <div class="air-step-controls" aria-label="Быстрое управление пневмоподвеской">
+    <button type="button" onclick="stepSuspension(10)" aria-label="Поднять обе оси">▲ ВВЕРХ</button>
+    <button type="button" onclick="stepSuspension(-10)" aria-label="Опустить обе оси">▼ ВНИЗ</button>
+  </div>
+
+  <div class="preset-grid">
+    <button onclick="setPreset(0,0)"><span>LOW</span><b>⬇</b><small>В ПОЛ</small></button>
+    <button onclick="setPreset(25,25)"><span>LOWER</span><b>↘</b><small>НИЖЕ</small></button>
+    <button class="selected" onclick="setPreset(50,50)"><span>STOCK</span><b>●</b><small>ЗАВОД</small></button>
+    <button onclick="setPreset(75,75)"><span>HIGH</span><b>↗</b><small>ВЫШЕ</small></button>
+    <button onclick="setPreset(100,100)"><span>MAX</span><b>⬆</b><small>МАКС</small></button>
+  </div>
+  <div class="air-footer">
+    <button class="level-btn" onclick="setPreset(50,50)">↺ СБРОС НА STOCK</button>
+    <div class="compressor"><i id="compressorLed"></i><span id="compressorText">КОМПРЕССОР: ОЖИДАНИЕ</span></div>
+  </div>
+  <div class="disclaimer">ДЕМО-СИМУЛЯТОР · НЕ УПРАВЛЯЕТ ФИЗИЧЕСКОЙ ПОДВЕСКОЙ</div>
+</div>
+<script>
+let mode = 'hold';
+let audioCtx = null;
+let activeNodes = [];
+let activeTone = null;
+let animationFrame = null;
+
+function showPanel(which) {
+  const air = which === 'air';
+  document.getElementById('airPanel').hidden = !air;
+  document.getElementById('sirenPanel').hidden = air;
+  document.getElementById('tabAir').classList.toggle('active', air);
+  document.getElementById('tabSiren').classList.toggle('active', !air);
+  if (air) stopAll();
+  document.querySelector('.subtitle').textContent = air ? 'Пневматическая подвеска' : 'Пульт спецсигнала Hazard 7007';
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeHold').classList.toggle('active', m === 'hold');
+  document.getElementById('modeLatch').classList.toggle('active', m === 'latch');
+  stopAll();
+}
+
+function getCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function stopAll() {
+  activeNodes.forEach(node => {
+    try {
+      if (node.stop) node.stop();
+      if (node.disconnect) node.disconnect();
+    } catch (e) { /* узел уже остановлен */ }
+  });
+  activeNodes = [];
+  activeTone = null;
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('statusLed').classList.remove('on');
+  document.getElementById('statusTone').textContent = 'OFF';
+}
+
+// Создание цепочки: осциллятор -> фильтр -> компрессор -> gain -> destination
+function createChain(freq, type = 'sawtooth') {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  const comp = ctx.createDynamicsCompressor();
+
+  osc.type = type;
+  osc.frequency.value = freq;
+
+  filter.type = 'lowpass';
+  filter.frequency.value = 3000;
+  filter.Q.value = 1.2;
+
+  comp.threshold.value = -18;
+  comp.knee.value = 12;
+  comp.ratio.value = 6;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.15;
+
+  gain.gain.value = 0.0001;
+
+  osc.connect(filter);
+  filter.connect(comp);
+  comp.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start();
+  activeNodes.push(osc, filter, comp, gain);
+  return { osc, gain, ctx };
+}
+
+function setStatus(toneName) {
+  document.getElementById('statusLed').classList.add('on');
+  document.getElementById('statusTone').textContent = toneName;
+  document.querySelector(`.tone-btn[data-tone="${toneName.toLowerCase()}"]`)?.classList.add('active');
+}
+
+function playTone(tone) {
+  if (activeTone === tone) {
+    stopAll();
+    return;
+  }
+
+  stopAll();
+  activeTone = tone;
+
+  const ctx = getCtx();
+  const now = ctx.currentTime;
+
+  if (tone === 'wail') {
+    setStatus('WAIL');
+    const { osc, gain } = createChain(500, 'sawtooth');
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+
+    const cycle = 2.7;
+    const animate = () => {
+      const t = ctx.currentTime;
+      const phase = ((t - now) % cycle) / cycle;
+      const freq = 500 + 1300 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+      osc.frequency.setTargetAtTime(freq, t, 0.015);
+      animationFrame = requestAnimationFrame(animate);
+    };
+    animate();
+  }
+
+  else if (tone === 'yelp') {
+    setStatus('YELP');
+    const { osc, gain } = createChain(500, 'sawtooth');
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+
+    const cycle = 0.337;
+    const animate = () => {
+      const t = ctx.currentTime;
+      const phase = ((t - now) % cycle) / cycle;
+      const freq = 500 + 1300 * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
+      osc.frequency.setTargetAtTime(freq, t, 0.004);
+      animationFrame = requestAnimationFrame(animate);
+    };
+    animate();
+  }
+
+  else if (tone === 'hilo') {
+    setStatus('HI-LO');
+    const { osc, gain } = createChain(670, 'sawtooth');
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+
+    const cycle = 1.09;
+    const animate = () => {
+      const t = ctx.currentTime;
+      const phase = ((t - now) % cycle) / cycle;
+      const freq = phase < 0.5 ? 670 : 1100;
+      osc.frequency.setTargetAtTime(freq, t, 0.008);
+      animationFrame = requestAnimationFrame(animate);
+    };
+    animate();
+  }
+
+  else if (tone === 'pulsar') {
+    setStatus('PULSAR');
+    const { osc, gain } = createChain(1200, 'sawtooth');
+    gain.gain.setValueAtTime(0.0001, now);
+
+    const cycle = 0.092;
+    const animate = () => {
+      const t = ctx.currentTime;
+      const phase = ((t - now) % cycle) / cycle;
+      if (phase < 0.3) {
+        gain.gain.setTargetAtTime(0.16, t, 0.003);
+        osc.frequency.setTargetAtTime(1800, t, 0.003);
+      } else {
+        gain.gain.setTargetAtTime(0.0001, t, 0.003);
+        osc.frequency.setTargetAtTime(500, t, 0.003);
+      }
+      animationFrame = requestAnimationFrame(animate);
+    };
+    animate();
+  }
+
+  else if (tone === 'horn') {
+    setStatus('HORN');
+    const ctx2 = getCtx();
+    const now2 = ctx2.currentTime;
+    const osc1 = ctx2.createOscillator();
+    const osc2 = ctx2.createOscillator();
+    const gain = ctx2.createGain();
+    const filter = ctx2.createBiquadFilter();
+    const comp = ctx2.createDynamicsCompressor();
+
+    osc1.type = 'sawtooth';
+    osc2.type = 'square';
+    osc1.frequency.value = 110;
+    osc2.frequency.value = 165;
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 800;
+    filter.Q.value = 2;
+
+    comp.threshold.value = -15;
+    comp.knee.value = 10;
+    comp.ratio.value = 8;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.1;
+
+    gain.gain.value = 0.0001;
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(comp);
+    comp.connect(gain);
+    gain.connect(ctx2.destination);
+
+    osc1.start();
+    osc2.start();
+    gain.gain.setValueAtTime(0.0001, now2);
+    gain.gain.linearRampToValueAtTime(0.2, now2 + 0.12);
+    activeNodes.push(osc1, osc2, filter, comp, gain);
+  }
+}
+
+document.querySelectorAll('.tone-btn').forEach(btn => {
+  const tone = btn.dataset.tone;
+
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (mode === 'hold') {
+      playTone(tone);
+    }
+  });
+
+  btn.addEventListener('pointerup', (e) => {
+    e.preventDefault();
+    if (mode === 'hold') {
+      stopAll();
+    } else {
+      if (activeTone === tone) {
+        stopAll();
+      } else {
+        playTone(tone);
+      }
+    }
+  });
+
+  btn.addEventListener('pointerleave', () => {
+    if (mode === 'hold' && activeTone === tone) {
+      stopAll();
+    }
+  });
+
+  btn.addEventListener('pointercancel', () => {
+    if (mode === 'hold' && activeTone === tone) {
+      stopAll();
+    }
+  });
+});
+
+const carBody = document.getElementById('carBody');
+const frontRange = document.getElementById('frontRange');
+const rearRange = document.getElementById('rearRange');
+const frontVal = document.getElementById('frontVal');
+const rearVal = document.getElementById('rearVal');
+const pressureVal = document.getElementById('pressureVal');
+const clearanceVal = document.getElementById('clearanceVal');
+
+function updateSuspension() {
+  const front = Number(frontRange.value);
+  const rear = Number(rearRange.value);
+  frontVal.textContent = front;
+  rearVal.textContent = rear;
+
+  const avg = (front + rear) / 2;
+  const offset = (avg - 50) * 0.62;
+  // Передняя ось на фото справа, задняя — слева.
+  const tilt = (rear - front) * 0.075;
+  carBody.style.transform = `translateX(-50%) translateY(${-offset}px) rotate(${tilt}deg)`;
+  document.getElementById('frontHeightRead').textContent = front + '%';
+  document.getElementById('rearHeightRead').textContent = rear + '%';
+
+  const clearance = Math.round(65 + avg * 1.7);
+  clearanceVal.textContent = clearance;
+  const pressure = 1.2 + avg * 0.046;
+  pressureVal.textContent = pressure.toFixed(1);
+  document.getElementById('tiltVal').textContent = Math.abs(front - rear);
+  const modeName = avg < 12 ? 'LOW' : avg < 38 ? 'LOWER' : avg < 62 ? 'STOCK' : avg < 88 ? 'HIGH' : 'MAX';
+  document.getElementById('heightMode').textContent = modeName;
+  document.getElementById('airState').textContent = 'SYSTEM READY';
+
+  document.querySelectorAll('.preset-grid button').forEach((b, i) => {
+    const values = [[0,0],[25,25],[50,50],[75,75],[100,100]][i];
+    b.classList.toggle('selected', front === values[0] && rear === values[1]);
+  });
+
+  const compressor = document.getElementById('compressorLed');
+  const compressorText = document.getElementById('compressorText');
+  const moving = window._lastSuspension !== undefined &&
+    (window._lastSuspension[0] !== front || window._lastSuspension[1] !== rear);
+  compressor.classList.toggle('running', moving);
+  compressorText.textContent = moving ? 'КОМПРЕССОР: РАБОТАЕТ' : 'КОМПРЕССОР: ОЖИДАНИЕ';
+  window._lastSuspension = [front, rear];
+  if (moving) {
+    clearTimeout(window._compressorTimer);
+    window._compressorTimer = setTimeout(() => {
+      compressor.classList.remove('running');
+      compressorText.textContent = 'КОМПРЕССОР: ОЖИДАНИЕ';
+    }, 650);
+  }
+}
+
+function stepSuspension(delta) {
+  const front = Math.max(0, Math.min(100, Number(frontRange.value) + delta));
+  const rear = Math.max(0, Math.min(100, Number(rearRange.value) + delta));
+  frontRange.value = front;
+  rearRange.value = rear;
+  updateSuspension();
+}
+
+function setPreset(front, rear) {
+  frontRange.value = front;
+  rearRange.value = rear;
+  updateSuspension();
+}
+
+updateSuspension();
+</script>
+
+</body>
+</html>
